@@ -65,3 +65,8 @@ def test_dataset_names_match_whole_words_only() -> None:
 
 def test_a_bare_number_is_not_a_result() -> None:
     assert "result" not in _found(_ml("We train 12 models for 30% of the budget."))
+
+
+def test_a_decimal_point_does_not_end_the_claim() -> None:
+    card = _ml("We introduce a retriever that is 3.5x faster than prior work. It is small.")
+    assert card.claim == "We introduce a retriever that is 3.5x faster than prior work"

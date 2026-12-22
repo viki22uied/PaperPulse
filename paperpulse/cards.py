@@ -23,7 +23,10 @@ from .models import Paper
 
 # Bump when extraction rules change. The warehouse keeps cards per version, so
 # old and new rules can be compared on the same papers.
-EXTRACTOR_VERSION = "1"
+EXTRACTOR_VERSION = "2"
+
+# In the patterns below, (?:[^.]|\.(?=\d)) means "stay in this sentence": any
+# character but a full stop, though the dot in a number like 3.5 is fine.
 
 DATASETS = [
     "ImageNet", "CIFAR-10", "CIFAR-100", "MNIST", "COCO", "KITTI", "LAION",
@@ -39,9 +42,9 @@ _DATASETS = {
 
 _CODE = re.compile(
     r"(?:github\.com|gitlab\.com|huggingface\.co)/[\w./-]*\w"
-    r"|\b(?:code|implementation|models?|weights)\b[^.]{0,40}?\b(?:is|are)\s+"
+    r"|\b(?:code|implementation|models?|weights)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:is|are)\s+"
     r"(?:publicly\s+|freely\s+|openly\s+)?available"
-    r"|\bwe\s+(?:open[- ]source|release)\b[^.]{0,40}?\b(?:code|models?|weights|implementation)\b",
+    r"|\bwe\s+(?:open[- ]source|release)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:code|models?|weights|implementation)\b",
     re.I,
 )
 _METRIC = (
@@ -52,7 +55,7 @@ _RESULTS = [
     re.compile(rf"\b(?:{_METRIC})\s+(?:score\s+)?(?:of|by|to|=)\s*\d+(?:\.\d+)?\s*%?", re.I),
     re.compile(rf"\d+(?:\.\d+)?\s*%\s+(?:\w+\s+)?(?:{_METRIC})\b", re.I),
     re.compile(
-        r"\b(?:improv|reduc|increas|decreas|outperform|surpass|speed)\w*\b[^.]{0,60}?"
+        r"\b(?:improv|reduc|increas|decreas|outperform|surpass|speed)\w*\b(?:[^.]|\.(?=\d)){0,60}?"
         r"\bby\s+(?:up\s+to\s+|over\s+)?\d+(?:\.\d+)?\s*(?:%|x|×)",
         re.I,
     ),
@@ -65,7 +68,7 @@ _COMPARISON = re.compile(
 )
 
 _PROVEN = re.compile(
-    r"\bwe\s+(?:also\s+|then\s+|further\s+)?(?:prove|establish|derive|characteri[sz]e)\b[^.]{0,90}"
+    r"\bwe\s+(?:also\s+|then\s+|further\s+)?(?:prove|establish|derive|characteri[sz]e)\b(?:[^.]|\.(?=\d)){0,90}"
     r"|\btheorem\b",
     re.I,
 )
@@ -89,7 +92,7 @@ _NUMERICAL = re.compile(
 
 _CLAIM = re.compile(
     r"\b(?:we|this paper)\s+(?:\w+\s+)?"
-    r"(?:proposes?|introduces?|presents?|shows?|proves?|develops?|demonstrates?|finds?)\b[^.]*",
+    r"(?:proposes?|introduces?|presents?|shows?|proves?|develops?|demonstrates?|finds?)\b(?:[^.]|\.(?=\d))*",
     re.I,
 )
 
