@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up papers in the arXiv API format, for tests and the demo. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <entry>
+    <id>http://arxiv.org/abs/2612.00001v1</id>
+    <published>2026-12-14T09:00:00Z</published>
+    <updated>2026-12-14T09:00:00Z</updated>
+    <title>Sparse Adapters for Language Models</title>
+    <summary>We propose sparse adapters for fine-tuning. On GSM8K our method reaches accuracy of 81.2% and outperforms strong baselines. Code is publicly available.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00001v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00001v1" rel="related" type="application/pdf"/>
+    <category term="cs.LG"/>
+    <category term="cs.CL"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00002v1</id>
+    <published>2026-12-14T10:00:00Z</published>
+    <updated>2026-12-14T10:00:00Z</updated>
+    <title>Rethinking Image Augmentation</title>
+    <summary>We present a view of image augmentation and discuss open problems.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00002v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00002v1" rel="related" type="application/pdf"/>
+    <category term="cs.CV"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00002v2</id>
+    <published>2026-12-14T10:00:00Z</published>
+    <updated>2026-12-14T10:00:00Z</updated>
+    <title>Rethinking Image Augmentation</title>
+    <summary>We present a study of image augmentation. On ImageNet it improves top-1 accuracy by 2.1% compared to the baseline.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00002v2" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00002v2" rel="related" type="application/pdf"/>
+    <category term="cs.CV"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00003v1</id>
+    <published>2026-12-15T08:00:00Z</published>
+    <updated>2026-12-15T08:00:00Z</updated>
+    <title>Fast Dense Retrieval</title>
+    <summary>We introduce a retriever that is 3.5x faster than prior work on BEIR.</summary>
+    <author><name>Test Author</name></author>
+    <arxiv:comment>Code: https://github.com/example/fast-retrieval</arxiv:comment>
+    <link href="http://arxiv.org/abs/2612.00003v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00003v1" rel="related" type="application/pdf"/>
+    <category term="cs.IR"/>
+    <category term="cs.LG"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00004v1</id>
+    <published>2026-12-15T11:00:00Z</published>
+    <updated>2026-12-15T11:00:00Z</updated>
+    <title>Convergence of Stochastic Gradient Methods</title>
+    <summary>We prove a convergence rate for stochastic gradient descent under Lipschitz conditions. Numerical experiments confirm the theory.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00004v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00004v1" rel="related" type="application/pdf"/>
+    <category term="math.OC"/>
+    <category term="cs.LG"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00005v1</id>
+    <published>2026-12-16T09:30:00Z</published>
+    <updated>2026-12-16T09:30:00Z</updated>
+    <title>A Note on Random Partitions</title>
+    <summary>We study random partitions and their history.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00005v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00005v1" rel="related" type="application/pdf"/>
+    <category term="math.ST"/>
+    <category term="stat.TH"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00006v1</id>
+    <published>2026-12-16T12:00:00Z</published>
+    <updated>2026-12-16T12:00:00Z</updated>
+    <title>Volatility and the Cross-Section of Returns</title>
+    <summary>Using CRSP data for US stocks from 1990 to 2020, we show that idiosyncratic volatility predicts future returns, with a Sharpe ratio of 1.24.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00006v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00006v1" rel="related" type="application/pdf"/>
+    <category term="q-fin.PM"/>
+    <category term="q-fin.ST"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00007v1</id>
+    <published>2026-12-17T07:00:00Z</published>
+    <updated>2026-12-17T07:00:00Z</updated>
+    <title>A Deep Model for Trading</title>
+    <summary>We propose a neural architecture that improves trading performance.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00007v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00007v1" rel="related" type="application/pdf"/>
+    <category term="q-fin.TR"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00008v1</id>
+    <published>2026-12-17T15:00:00Z</published>
+    <updated>2026-12-17T15:00:00Z</updated>
+    <title>Neural Surrogates for Collider Physics</title>
+    <summary>We develop neural surrogates for collider simulation.</summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00008v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00008v1" rel="related" type="application/pdf"/>
+    <category term="hep-ph"/>
+    <category term="cs.LG"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.00009v1</id>
+    <published>2026-12-18T09:00:00Z</published>
+    <updated>2026-12-18T09:00:00Z</updated>
+    <title>Record Without an Abstract</title>
+    <summary></summary>
+    <author><name>Test Author</name></author>
+    <link href="http://arxiv.org/abs/2612.00009v1" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/2612.00009v1" rel="related" type="application/pdf"/>
+    <category term="cs.AI"/>
+  </entry>
+</feed>

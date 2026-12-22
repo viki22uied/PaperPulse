@@ -92,6 +92,11 @@ def _entry_to_paper(entry: ET.Element) -> Paper:
     )
 
 
+def parse_feed(root: ET.Element) -> list[Paper]:
+    """Papers from a parsed search API response."""
+    return [_entry_to_paper(e) for e in root.findall("atom:entry", _NS)]
+
+
 def _fetch_page(query: str, start: int, page_size: int, timeout: float) -> list[Paper]:
     params = urllib.parse.urlencode(
         {
@@ -124,7 +129,7 @@ def _fetch_page(query: str, start: int, page_size: int, timeout: float) -> list[
             if attempt == max_attempts - 1:
                 raise
             time.sleep(3 * 2**attempt)
-    return [_entry_to_paper(e) for e in root.findall("atom:entry", _NS)]
+    return parse_feed(root)
 
 
 def _retry_after_seconds(exc: urllib.error.HTTPError) -> float | None:
@@ -302,7 +307,7 @@ def _matches(paper: Paper, keywords: list[str], authors: list[str]) -> bool:
 
 # Failures that mean "the search API would not serve us right now" rather than
 # a bug in our request: rate limits, blocks (403/406), outages, bad payloads.
-_API_FAILURES = (urllib.error.URLError, TimeoutError, ET.ParseError)
+API_FAILURES = (urllib.error.URLError, TimeoutError, ET.ParseError)
 
 
 class ArxivSource:
@@ -324,7 +329,7 @@ class ArxivSource:
             return fetch_recent(
                 categories, max_results=query.max_results, extra_query=extra
             )
-        except _API_FAILURES as api_exc:
+        except API_FAILURES as api_exc:
             print(
                 f"arXiv search API failed ({_describe(api_exc)}); "
                 "falling back to the daily listing feed.",
@@ -332,7 +337,7 @@ class ArxivSource:
             )
             try:
                 listing = fetch_listing(categories)
-            except _API_FAILURES:
+            except API_FAILURES:
                 raise api_exc from None  # report the original failure
         return [
             p for p in listing if _matches(p, query.keywords, query.authors)
