@@ -340,6 +340,39 @@ def _cmd_note(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_ingest(args: argparse.Namespace) -> int:
+    """Load arXiv papers and their cards into the Postgres warehouse."""
+    from datetime import date, timedelta
+
+    from .warehouse import AREAS, connect, ingest_area
+    from .warehouse.load import fetch_arxiv, read_atom_file
+
+    end = args.end or date.today()
+    start = args.start or end - timedelta(days=args.days)
+    path = args.from_file
+    fetch = (lambda *_: read_atom_file(path)) if path else fetch_arxiv
+
+    failed = 0
+    with connect() as conn:
+        for area in args.area or list(AREAS):
+            try:
+                result = ingest_area(
+                    conn, area, start, end, max_results=args.max_results, fetch=fetch
+                )
+            except Exception as exc:
+                # One broken area must not block the others, but the command
+                # still fails so the scheduler notices.
+                print(f"{area}: FAILED ({type(exc).__name__}: {exc})", file=sys.stderr)
+                failed += 1
+                continue
+            note = " (hit the row limit; use a shorter window)" if result.truncated else ""
+            print(
+                f"{area}: fetched {result.fetched}, new {result.new}, "
+                f"rejected {result.rejected}{note}"
+            )
+    return 1 if failed else 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     from .api import serve
 
@@ -548,6 +581,12 @@ def _cmd_flag_survival(args: argparse.Namespace) -> int:
     return 0
 
 
+def _iso_date(text: str):
+    from datetime import date
+
+    return date.fromisoformat(text)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="paperpulse", description="Relevance-ranked, trust-scored arXiv digests."
@@ -738,6 +777,19 @@ def build_parser() -> argparse.ArgumentParser:
         "have the best realized precision against ground truth",
     )
     p_flag_survival.set_defaults(func=_cmd_flag_survival)
+
+    p_ingest = sub.add_parser(
+        "ingest", help="load arXiv papers into the Postgres warehouse (uses PG* env vars)"
+    )
+    p_ingest.add_argument("--area", action="append", help="area to load; repeatable (default: all)")
+    p_ingest.add_argument("--days", type=int, default=4, help="days to look back (default: 4)")
+    p_ingest.add_argument("--start", type=_iso_date, help="window start, YYYY-MM-DD (for backfills)")
+    p_ingest.add_argument("--end", type=_iso_date, help="window end, YYYY-MM-DD (default: today)")
+    p_ingest.add_argument("--max-results", type=int, default=3000, help="row limit per area")
+    p_ingest.add_argument(
+        "--from-file", metavar="XML", help="load a saved arXiv response instead of calling arXiv"
+    )
+    p_ingest.set_defaults(func=_cmd_ingest)
 
     p_serve = sub.add_parser("serve", help="run the REST API + web dashboard")
     p_serve.add_argument("--host", default="127.0.0.1")
