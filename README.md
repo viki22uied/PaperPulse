@@ -110,7 +110,7 @@ Put API keys and passwords in environment variables. Do not put them in the conf
 
 ## Scheduling
 
-Run PaperPulse daily with cron. You can also use the included GitHub Action to create a digest every weekday morning. See [`.github/workflows/digest.yml`](.github/workflows/digest.yml).
+Run PaperPulse daily with cron. You can also use the included GitHub Action to create a digest every weekday morning. The action saves each digest in the `daily/` folder. See [`.github/workflows/digest.yml`](.github/workflows/digest.yml).
 
 ## Built with AI
 

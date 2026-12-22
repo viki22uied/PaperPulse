@@ -8,6 +8,13 @@ on:
     - cron: "0 7 * * 1-5"  # 07:00 UTC, Mon-Fri
   workflow_dispatch:
 
+# The default GITHUB_TOKEN is read-only; the commit step needs to push.
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-digest
+
 jobs:
   digest:
     runs-on: ubuntu-latest
@@ -18,6 +25,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e ".[semantic]"
+      # Archive to daily/, not the default digests/ + .paperpulse_state.json:
+      # those are gitignored, because they hold a local user's own runs.
+      # State is kept with the digests so papers don't repeat between runs.
+      - name: Configure archive location
+        run: |
+          printf 'output_dir: daily\nstate_path: daily/state.json\n' > paperpulse.yaml
       - name: Generate digest
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -40,6 +53,11 @@ jobs:
         run: |
           git config user.name "paperpulse-bot"
           git config user.email "paperpulse-bot@users.noreply.github.com"
-          git add digests/ .paperpulse_state.json || true
-          git commit -m "Add digest for $(date -u +%Y-%m-%d)" || echo "no changes"
-          git push || true
+          git add daily/
+          if git diff --cached --quiet; then
+            echo "::error::digest run succeeded but produced nothing to commit"
+            exit 1
+          fi
+          git commit -m "Add digest for $(date -u +%Y-%m-%d)"
+          git pull --rebase
+          git push
