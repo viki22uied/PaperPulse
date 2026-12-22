@@ -1,8 +1,8 @@
 name: Daily digest
 
-# Scheduled arXiv digest. Runs every weekday morning, commits the new digest,
-# and (optionally) emails it. Enable by adding repository secrets for whichever
-# delivery channel you want.
+# Runs the full pipeline every weekday and saves the digest in daily/.
+# The database only lives for the length of the job: each run loads the last
+# few days again, and daily/shown.json stops papers from repeating.
 on:
   schedule:
     - cron: "0 7 * * 1-5"  # 07:00 UTC, Mon-Fri
@@ -18,45 +18,52 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paperpulse
+          POSTGRES_PASSWORD: paperpulse
+          POSTGRES_DB: paperpulse
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: paperpulse
+      PGPASSWORD: paperpulse
+      PGDATABASE: paperpulse
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
-      - run: pip install -e ".[semantic]"
-      # Archive to daily/, not the default digests/ + .paperpulse_state.json:
-      # those are gitignored, because they hold a local user's own runs.
-      # State is kept with the digests so papers don't repeat between runs.
-      - name: Configure archive location
-        run: |
-          printf 'output_dir: daily\nstate_path: daily/state.json\n' > paperpulse.yaml
-      - name: Generate digest
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PAPERPULSE_SMTP_HOST: ${{ secrets.PAPERPULSE_SMTP_HOST }}
-          PAPERPULSE_SMTP_USER: ${{ secrets.PAPERPULSE_SMTP_USER }}
-          PAPERPULSE_SMTP_PASSWORD: ${{ secrets.PAPERPULSE_SMTP_PASSWORD }}
-        # arXiv throttles or blocks GitHub's shared runner IPs now and then
-        # (429, 406). The source already retries and falls back to the listing
-        # feed; if all of that fails, wait out the throttle and retry the run.
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[warehouse]" "dbt-core>=1.10,<1.11" "dbt-postgres>=1.9,<1.11"
+      # arXiv sometimes throttles GitHub's shared IPs. Loading again is safe.
+      - name: Load papers
         run: |
           for attempt in 1 2 3; do
-            paperpulse run && exit 0
+            paperpulse ingest && exit 0
             if [ "$attempt" -lt 3 ]; then
-              echo "::warning::paperpulse run failed (attempt $attempt/3); retrying in 10 minutes"
+              echo "::warning::load failed (attempt $attempt/3); retrying in 10 minutes"
               sleep 600
             fi
           done
           exit 1
+      - name: Build and test the tables
+        working-directory: warehouse
+        run: dbt build
+      - name: Write digest
+        run: paperpulse digest --out daily
       - name: Commit digest
         run: |
           git config user.name "paperpulse-bot"
           git config user.email "paperpulse-bot@users.noreply.github.com"
           git add daily/
           if git diff --cached --quiet; then
-            echo "::error::digest run succeeded but produced nothing to commit"
-            exit 1
+            echo "::notice::today's digest was already saved"
+            exit 0
           fi
           git commit -m "Add digest for $(date -u +%Y-%m-%d)"
           git pull --rebase

@@ -52,7 +52,7 @@ jobs:
       - name: Test the loader
         run: |
           psql -c "create database paperpulse_test"
-          pytest -q tests/test_cards.py tests/test_warehouse.py
+          pytest -q tests/test_cards.py tests/test_warehouse.py tests/test_warehouse_digest.py
       - name: Load sample papers, twice to prove re-runs are safe
         run: |
           paperpulse ingest --from-file tests/fixtures/arxiv_sample.xml
@@ -64,6 +64,8 @@ jobs:
           dbt build
       - name: Check the reading list
         run: test "$(psql -tAc 'select count(*) from marts.reading_list')" = "5"
+      - name: Write a digest
+        run: paperpulse digest --days 36500 --out "$RUNNER_TEMP/digests"
 
   airflow:
     runs-on: ubuntu-latest

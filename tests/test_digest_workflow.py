@@ -1,9 +1,4 @@
 """Regression coverage for the scheduled digest workflow.
-
-Only reads tracked files. An earlier version read `paperpulse.yaml`, which is
-gitignored (.gitignore) -- so it passed on the author's machine and failed in
-CI with FileNotFoundError. The scheduled run writes its own minimal one, which
-only sets where the digest archive lives; everything else is a config default.
 """
 
 import shutil
@@ -27,17 +22,11 @@ def _step(name: str) -> str:
     return next(s["run"] for s in steps if s.get("name") == name)
 
 
-def test_digest_workflow_installs_the_semantic_extra() -> None:
-    """The daily digest wants real embeddings, so its install must pull the
-    optional `semantic` extra -- guard against someone dropping it and silently
-    downgrading the scheduled digest to the hashing fallback."""
-    workflow = yaml.safe_load(
-        (ROOT / ".github" / "workflows" / "digest.yml").read_text(encoding="utf-8")
-    )
-    runs = " ".join(
-        step["run"] for step in workflow["jobs"]["digest"]["steps"] if "run" in step
-    )
-    assert ".[semantic]" in runs
+def test_digest_workflow_runs_the_whole_pipeline_in_order() -> None:
+    runs = [step.get("run", "") for step in _workflow()["jobs"]["digest"]["steps"]]
+    commands = ["paperpulse ingest", "dbt build", "paperpulse digest --out daily", "git push"]
+    places = [next(i for i, run in enumerate(runs) if c in run) for c in commands]
+    assert places == sorted(places)
 
 
 def test_digest_workflow_can_push() -> None:
@@ -53,12 +42,10 @@ def test_digest_workflow_does_not_swallow_failures() -> None:
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
-@pytest.mark.parametrize("filename", ["2026-01-02.md", "state.json"])
+@pytest.mark.parametrize("filename", ["2026-01-02.md", "shown.json"])
 def test_digest_archive_is_not_gitignored(filename: str) -> None:
-    config = yaml.safe_load(_step("Configure archive location").split("'")[1].replace("\\n", "\n"))
-    assert config == {"output_dir": "daily", "state_path": "daily/state.json"}
     result = subprocess.run(
-        ["git", "check-ignore", "-q", "--no-index", f"{config['output_dir']}/{filename}"],
+        ["git", "check-ignore", "-q", "--no-index", f"daily/{filename}"],
         cwd=ROOT,
     )
     if result.returncode == 128:
