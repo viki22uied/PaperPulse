@@ -71,6 +71,12 @@ The dashboard has topic filters, a settings panel, and renders LaTeX math correc
 | Memory | No memory between runs | Remembers topics you already tested |
 | Cost | Needs an API key | Runs fully offline at no cost |
 
+## Data Pipeline
+
+PaperPulse can also load AI, machine learning, maths, statistics and finance papers into Postgres every weekday. Each paper gets a score from 0 to 4 for how much usable information it states, such as code, data and measured results. No hand labelling is needed.
+
+It uses Airflow for scheduling, dbt for tested tables, and Docker Compose to run it all locally. See [the pipeline guide](docs/pipeline.md).
+
 ## More Features
 
 - **Multiple sources** — arXiv, bioRxiv, medRxiv, PubMed, SSRN

@@ -15,6 +15,14 @@ The offline core is covered by the test suite. This includes ranking, feedback, 
 - ✅ Full-text PDF parsing (`paperpulse[pdf]`, `--full-text`). Fetches each PDF once. Trust signals and alpha cards share the parsed text. The parser removes related-work and reference sections. This prevents attribution of other papers' numbers to the current paper.
 - ⏳ Table and figure extraction from PDFs
 
+## Data Pipeline
+
+- ✅ Postgres warehouse with raw, staging and marts layers (`paperpulse ingest`, `warehouse/`)
+- ✅ Information cards for AI/ML, theory and finance papers (`paperpulse/cards.py`)
+- 🟡 Daily Airflow run (tested locally with sample papers; needs a live arXiv run)
+- ⏳ Measure card accuracy on real abstracts
+- ⏳ Hosted database and scheduled cloud runs
+
 ## Relevance and Personalization
 
 - ✅ Interest profile through embeddings (paragraph or seed papers)
