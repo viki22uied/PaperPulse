@@ -6,7 +6,12 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/viki22uied/PaperPulse?style=social)](https://github.com/viki22uied/PaperPulse/stargazers)
 
-**Each day, arXiv publishes hundreds of new papers. PaperPulse selects the five most relevant papers for you. It checks their quality and tells you why each paper matters.**
+**Each day, arXiv publishes hundreds of new papers. PaperPulse loads them, tests the data, and selects the papers that give the most usable information.**
+
+It has two parts:
+
+- **A daily data pipeline.** It loads AI, maths and finance papers into Postgres. It uses dbt, Airflow, Docker and GitHub Actions. See [Data Pipeline](#data-pipeline).
+- **A personal tool.** It ranks papers by your interests and checks their quality.
 
 If this tool saves you time, a star helps other researchers find it.
 
