@@ -373,6 +373,22 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _cmd_digest(args: argparse.Namespace) -> int:
+    """Write today's digest from the warehouse."""
+    from datetime import datetime, timezone
+
+    from .warehouse import connect
+    from .warehouse.digest import write_digest
+
+    today = datetime.now(timezone.utc).date()
+    with connect() as conn:
+        path, count = write_digest(
+            conn, args.out, today, days=args.days, per_area=args.per_area
+        )
+    print(f"Saved {count} papers to {path}")
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     from .api import serve
 
@@ -790,6 +806,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--from-file", metavar="XML", help="load a saved arXiv response instead of calling arXiv"
     )
     p_ingest.set_defaults(func=_cmd_ingest)
+
+    p_digest = sub.add_parser("digest", help="write today's digest from the Postgres warehouse")
+    p_digest.add_argument("--out", default="digests", help="folder to save to")
+    p_digest.add_argument("--days", type=int, default=7, help="how far back to look")
+    p_digest.add_argument("--per-area", type=int, default=10, help="most papers per area")
+    p_digest.set_defaults(func=_cmd_digest)
 
     p_serve = sub.add_parser("serve", help="run the REST API + web dashboard")
     p_serve.add_argument("--host", default="127.0.0.1")
