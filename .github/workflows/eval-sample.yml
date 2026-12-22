@@ -1,0 +1,46 @@
+name: New evaluation sample
+
+# Run by hand only. It replaces evals/papers.json, so evals/labels.json must be
+# written again for the new papers.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paperpulse
+          POSTGRES_PASSWORD: paperpulse
+          POSTGRES_DB: paperpulse
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: paperpulse
+      PGPASSWORD: paperpulse
+      PGDATABASE: paperpulse
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[warehouse]" "dbt-core>=1.10,<1.11" "dbt-postgres>=1.9,<1.11"
+      - run: paperpulse ingest --days 14
+      - run: dbt build
+        working-directory: warehouse
+      - run: python evals/sample.py
+      - name: Save the sample
+        run: |
+          git config user.name "paperpulse-bot"
+          git config user.email "paperpulse-bot@users.noreply.github.com"
+          git add evals/papers.json
+          git commit -m "Add evaluation sample"
+          git pull --rebase
+          git push
