@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from paperpulse.warehouse import connect
-from paperpulse.warehouse.digest import Entry, render, write_digest
+from paperpulse.warehouse.digest import Entry, _text, render, write_digest
 
 DATABASE = os.environ.get("PAPERPULSE_TEST_DATABASE")
 needs_db = pytest.mark.skipif(not DATABASE, reason="PAPERPULSE_TEST_DATABASE is not set")
@@ -67,3 +67,23 @@ def test_render_escapes_markup_in_paper_text() -> None:
     text = render([entry], MONDAY)
     assert "[A \\[b\\](x) \\<img\\>](https://u)" in text
     assert "**Code:** Code" in text and "**Not stated:** result" in text
+
+
+@pytest.mark.parametrize(
+    "raw, shown",
+    [
+        (r"rate $\tilde{O}(n_1)$ holds", r"rate $`\tilde{O}(n_1)`$ holds"),
+        ("costs $5 million and $10 now", r"costs \$5 million and \$10 now"),
+        ("$<img src=x>$", "$`<img src=x>`$"),
+        (r"a_b \x", r"a\_b \\x"),
+    ],
+)
+def test_formulas_are_kept_and_other_text_is_escaped(raw: str, shown: str) -> None:
+    assert _text(raw) == shown
+
+
+def test_a_sentence_that_covers_several_checks_is_printed_once() -> None:
+    found = {"result": ["We gain 2%"], "comparison": ["We gain 2%"], "code": []}
+    text = render([Entry("ai_ml", "k", "T", "We gain 2%", 2, found, ["code"], "https://u")], MONDAY)
+    assert "- **Claim, comparison, result:** We gain 2%\n" in text
+    assert text.count("We gain 2%") == 1

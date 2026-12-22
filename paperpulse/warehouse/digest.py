@@ -7,6 +7,7 @@ the database, so the digest also works when the database is rebuilt each run.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -69,12 +70,19 @@ def _select(
     return [Entry(*row) for row in rows]
 
 
+# A formula: no space just inside the dollar signs, so prices are left alone.
+_FORMULA = re.compile(r"(\$(?!\s)[^$`]+?(?<!\s)\$(?!\d))")
+
+
 def _text(value: str) -> str:
-    """One line, with characters that Markdown or HTML would act on escaped."""
-    value = " ".join(value.split()).replace("\\", "\\\\")
-    for char in "[]<>*_`|":
-        value = value.replace(char, "\\" + char)
-    return value
+    """One line of safe Markdown. Formulas use GitHub's ``$`...`$`` form."""
+    parts = _FORMULA.split(" ".join(value.split()))
+    for i, part in enumerate(parts):
+        if i % 2:
+            parts[i] = f"$`{part[1:-1]}`$"
+        else:
+            parts[i] = re.sub(r"([\\\[\]<>*_`|$])", r"\\\1", part)
+    return "".join(parts)
 
 
 def _label(name: str) -> str:
@@ -96,12 +104,15 @@ def render(entries: list[Entry], today: date) -> str:
         for number, entry in enumerate(group, start=1):
             lines += [f"### {number}. [{_text(entry.title)}]({entry.url})", ""]
             lines.append(f"- **Score:** {entry.score}/4")
+            # One sentence often covers several checks, so print it only once.
+            labels: dict[str, list[str]] = {}
             if entry.claim:
-                lines.append(f"- **Claim:** {_text(entry.claim)}")
+                labels[_text(entry.claim)] = ["claim"]
             for name, values in sorted(entry.ingredients.items()):
                 if values:
-                    found = _text(", ".join(values))
-                    lines.append(f"- **{_label(name).capitalize()}:** {found}")
+                    labels.setdefault(_text("; ".join(values)), []).append(_label(name))
+            for found, names in labels.items():
+                lines.append(f"- **{', '.join(names).capitalize()}:** {found}")
             if entry.missing:
                 lines.append(f"- **Not stated:** {', '.join(map(_label, entry.missing))}")
             lines.append("")
