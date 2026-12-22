@@ -844,9 +844,10 @@ def main(argv: list[str] | None = None) -> int:
         if message is None:
             message = f"{type(exc).__name__}: {exc}"
         from rich.console import Console
+        from rich.markup import escape
 
         Console(stderr=True).print(
-            f"[red]Error:[/red] {message}\n[dim]Re-run with --debug for the full traceback.[/dim]"
+            f"[red]Error:[/red] {escape(message)}\n[dim]Re-run with --debug for the full traceback.[/dim]"
         )
         return 1
 

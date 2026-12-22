@@ -5,11 +5,13 @@ drop the `raw` schema, so they never use PGDATABASE.
 """
 
 import os
+import sys
 from datetime import date
 from pathlib import Path
 
 import pytest
 
+from paperpulse.cli import main
 from paperpulse.models import Paper
 from paperpulse.warehouse import connect, ingest_area, load
 
@@ -97,3 +99,9 @@ def test_backfill_does_not_fall_back_to_todays_listing(monkeypatch) -> None:
     monkeypatch.setattr(load.arxiv, "fetch_listing", lambda *_: pytest.fail("used listing"))
     with pytest.raises(TimeoutError):
         load.fetch_arxiv(["cs.LG"], date(2020, 1, 1), date(2020, 1, 2), 50)
+
+
+def test_missing_extra_tells_you_what_to_install(monkeypatch, capsys) -> None:
+    monkeypatch.setitem(sys.modules, "psycopg", None)
+    assert main(["ingest"]) == 1
+    assert "paperpulse[warehouse]" in "".join(capsys.readouterr().err.split())
