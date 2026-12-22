@@ -33,7 +33,7 @@ Nobody labels papers by hand. Each paper is checked for four things that make it
 | Theory | proven result, bound or rate, assumptions, numerical check |
 | Finance | data source, effect size, market, sample period |
 
-A score of 3 or 4 is **strong**, 2 is **partial**, and 0 or 1 is **vague**. The primary category decides which card a paper gets. Scores rank papers inside an area. They do not compare a finance paper with a theory paper.
+A score of 3 or 4 is **strong**, 2 is **partial**, and 0 or 1 is **vague**. The primary category decides which card a paper gets. When papers tie, the one that states more details goes first, then the newest. Scores rank papers inside an area. They do not compare a finance paper with a theory paper.
 
 **Limits.** The checks are text rules that read only the title, abstract and author comment. A low score means "not stated there". It does not mean the paper is bad. The rules have unit tests, but their accuracy on real abstracts is not measured yet.
 
