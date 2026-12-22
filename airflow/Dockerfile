@@ -11,4 +11,6 @@ COPY --chown=airflow:0 paperpulse /opt/paperpulse/paperpulse
 RUN pip install --no-cache-dir "/opt/paperpulse[warehouse]"
 
 COPY --chown=airflow:0 warehouse /opt/paperpulse/warehouse
+# Group-writable, so the container also works under another user id.
+RUN mkdir -p /opt/paperpulse/digests && chmod -R g+w /opt/paperpulse
 COPY --chown=airflow:0 airflow/dags /opt/airflow/dags

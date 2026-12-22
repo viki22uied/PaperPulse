@@ -35,6 +35,10 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://paperpulse:${PGPASSWORD:-paperpulse}@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    # On Linux, set AIRFLOW_UID to your own id so it can write to ./digests.
+    user: "${AIRFLOW_UID:-50000}:0"
+    volumes:
+      - ./digests:/opt/paperpulse/digests
     ports:
       - "127.0.0.1:8080:8080"
     command: >

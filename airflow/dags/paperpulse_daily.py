@@ -1,4 +1,5 @@
-"""Daily pipeline: load each area from arXiv, then rebuild and test the marts.
+"""Daily pipeline: load each area from arXiv, rebuild and test the marts,
+then write the digest.
 
 If an area still fails after its retries, dbt does not run and the marts keep
 yesterday's complete data.
@@ -42,4 +43,8 @@ with DAG(
     # `build` tests each model before the ones that depend on it.
     build = BashOperator(task_id="dbt_build", bash_command=f"{DBT} build", retries=1)
 
-    ingest >> freshness >> build
+    digest = BashOperator(
+        task_id="write_digest", bash_command="paperpulse digest --out /opt/paperpulse/digests"
+    )
+
+    ingest >> freshness >> build >> digest
