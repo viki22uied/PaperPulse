@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
@@ -100,9 +101,10 @@ class Config:
     @classmethod
     def load(cls, path: str | Path | None = None) -> "Config":
         path = Path(path) if path else DEFAULT_CONFIG_PATH
-        if not path.exists():
-            return cls()
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {} if path.exists() else {}
+        # The Docker image sets this to a volume, so state outlives the container.
+        if os.environ.get("PAPERPULSE_STATE"):
+            data["state_path"] = os.environ["PAPERPULSE_STATE"]
         known = {f for f in cls.__dataclass_fields__}
         return cls(**{k: v for k, v in data.items() if k in known})
 

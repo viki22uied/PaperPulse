@@ -105,3 +105,13 @@ def test_post_config_rejects_empty_body(live_server):
     base, _ = live_server
     status, body = _post(f"{base}/api/config", {})
     assert status == 400
+
+
+def test_state_path_can_come_from_the_environment(tmp_path, monkeypatch):
+    """The Docker image set PAPERPULSE_STATE, but nothing read it."""
+    path = tmp_path / "paperpulse.yaml"
+    Config(state_path="from_file.json").save(path)
+    assert Config.load(path).state_path == "from_file.json"
+    monkeypatch.setenv("PAPERPULSE_STATE", "/data/state.json")
+    assert Config.load(path).state_path == "/data/state.json"
+    assert Config.load(tmp_path / "missing.yaml").state_path == "/data/state.json"
