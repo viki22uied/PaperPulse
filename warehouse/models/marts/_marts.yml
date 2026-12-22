@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: dim_papers
+    description: One row per paper, using its latest version.
+    columns:
+      - name: paper_key
+        description: Source and paper id, for example `arxiv:2401.01234`.
+        data_tests: [unique, not_null]
+      - name: area
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ai_ml, math_stats, finance, other]
+  - name: fct_paper_cards
+    description: Usable information per paper, scored 0 to 4.
+    columns:
+      - name: paper_key
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_papers')
+                field: paper_key
+      - name: score
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 2, 3, 4]
+                quote: false
+  - name: bridge_paper_topics
+    description: Which topics each paper belongs to.
+    columns:
+      - name: paper_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_papers')
+                field: paper_key
+      - name: topic
+        data_tests: [not_null]
+  - name: agg_topic_weekly
+    description: Weekly paper counts and information quality by topic.
+  - name: reading_list
+    description: Papers with usable information, ranked inside each area.
+    columns:
+      - name: paper_key
+        data_tests: [unique, not_null]

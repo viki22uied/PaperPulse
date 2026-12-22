@@ -1,0 +1,26 @@
+category,topic,area
+cs.LG,Machine learning,ai_ml
+cs.AI,Artificial intelligence,ai_ml
+cs.CL,Language models and NLP,ai_ml
+cs.CV,Computer vision,ai_ml
+cs.IR,Search and recommendation,ai_ml
+cs.NE,Neural and evolutionary computing,ai_ml
+stat.ML,Statistical machine learning,ai_ml
+math.OC,Optimization,math_stats
+math.ST,Statistics theory,math_stats
+stat.TH,Statistics theory,math_stats
+math.PR,Probability,math_stats
+math.NA,Numerical analysis,math_stats
+stat.ME,Statistical methods,math_stats
+stat.CO,Statistical computing,math_stats
+q-fin.CP,Computational finance,finance
+q-fin.EC,Economics,finance
+q-fin.GN,General finance,finance
+q-fin.MF,Mathematical finance,finance
+q-fin.PM,Portfolio management,finance
+q-fin.PR,Pricing of securities,finance
+q-fin.RM,Risk management,finance
+q-fin.ST,Statistical finance,finance
+q-fin.TR,Trading and market structure,finance
+econ.EM,Econometrics,finance
+econ.GN,General economics,finance

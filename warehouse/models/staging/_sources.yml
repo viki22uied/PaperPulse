@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Written by `paperpulse ingest`. Nothing else writes here.
+    tables:
+      - name: papers
+        description: One row per paper version, with the arXiv record as JSON.
+      - name: cards
+        description: What the extractor found in each paper version.
+      - name: load_runs
+        description: One row per area per load.
+        config:
+          loaded_at_field: finished_at
+          freshness:
+            filter: status = 'success'
+            # Long enough for a weekend plus one missed weekday run.
+            warn_after: {count: 3, period: day}
+            error_after: {count: 5, period: day}
+      - name: rejected_papers
+        description: Records that failed validation, with the reason.

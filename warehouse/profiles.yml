@@ -1,0 +1,14 @@
+# Uses the same PG* variables as `paperpulse ingest`.
+paperpulse:
+  target: default
+  outputs:
+    default:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | as_number }}"
+      user: "{{ env_var('PGUSER', 'paperpulse') }}"
+      password: "{{ env_var('PGPASSWORD') }}"
+      dbname: "{{ env_var('PGDATABASE', 'paperpulse') }}"
+      sslmode: "{{ env_var('PGSSLMODE', 'prefer') }}"
+      schema: public
+      threads: 4

@@ -1,0 +1,25 @@
+name: paperpulse
+version: "1.0.0"
+config-version: 2
+profile: paperpulse
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+models:
+  paperpulse:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  paperpulse:
+    +schema: staging
+
+flags:
+  send_anonymous_usage_stats: false

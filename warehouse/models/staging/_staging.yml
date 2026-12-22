@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_papers
+    description: Paper versions with typed columns.
+    columns:
+      - name: title
+        data_tests: [not_null]
+      - name: abstract
+        data_tests: [not_null]
+      - name: primary_category
+        data_tests: [not_null]
+      - name: published_at
+        data_tests: [not_null]
+  - name: stg_cards
+    description: Newest card for each paper version.
+    columns:
+      - name: kind
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [finance, ml, theory]
+  - name: stg_load_runs
+    description: Load history, used for monitoring.
+    columns:
+      - name: run_id
+        data_tests: [unique, not_null]
+      - name: truncated
+        data_tests:
+          - accepted_values:
+              name: warn_load_hit_row_limit
+              arguments:
+                values: [false]
+                quote: false
+              config:
+                severity: warn
