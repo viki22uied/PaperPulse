@@ -10,6 +10,7 @@ flowchart LR
     C -->|dbt + tests| D[(marts)]
     E[Airflow] -.->|weekdays 07:00 UTC| B
     E -.-> D
+    D -->|paperpulse digest| F[Daily digest]
 ```
 
 ## What It Covers
@@ -47,6 +48,17 @@ A score of 3 or 4 is **strong**, 2 is **partial**, and 0 or 1 is **vague**. The 
 | `marts.agg_topic_weekly` | topic and week | trends |
 | `staging.stg_load_runs` | load | checking pipeline health |
 
+## Daily Digest
+
+`paperpulse digest` takes the top 10 new papers in each area from `marts.reading_list` and saves them as a Markdown file. It keeps a list of papers it has shown in `shown.json`, so they do not repeat. A second run on the same day rebuilds the same digest.
+
+The digest runs in two places:
+
+| Where | Database | Saved in |
+|---|---|---|
+| GitHub Actions, every weekday | temporary, rebuilt each run | `daily/` in this repo |
+| Airflow, on your machine | kept, so it builds up history | `digests/` |
+
 ## Run It Locally
 
 You need Docker with about 4 GB of memory.
@@ -54,6 +66,8 @@ You need Docker with about 4 GB of memory.
 ```bash
 docker compose -f docker-compose.pipeline.yml up --build -d
 ```
+
+On Linux, first run `mkdir -p digests && export AIRFLOW_UID=$(id -u)` so Airflow can save digests there.
 
 Open http://localhost:8080, turn on `paperpulse_daily`, and start a run. Then read the results:
 
@@ -69,7 +83,8 @@ You need a Postgres database. Both tools read the standard `PG*` variables.
 export PGHOST=localhost PGUSER=paperpulse PGPASSWORD=... PGDATABASE=paperpulse
 pip install "paperpulse[warehouse]" "dbt-core>=1.10,<1.11" "dbt-postgres>=1.9,<1.11"
 paperpulse ingest
-cd warehouse && dbt build
+(cd warehouse && dbt build)
+paperpulse digest
 ```
 
 To try it with made-up papers and no network, use `paperpulse ingest --from-file tests/fixtures/arxiv_sample.xml`.
@@ -93,7 +108,8 @@ If a load reports that it hit the row limit, use a shorter window or raise `--ma
 | arXiv is down | The daily load uses the arXiv listing feed, then retries. A backfill fails, because the listing only covers today. |
 | One area keeps failing | dbt does not run. The marts keep the last complete data. |
 | No successful load for 5 days | The freshness check fails. |
-| A dbt test fails | Tables that depend on the failed one are not rebuilt. |
+| A dbt test fails | Tables that depend on the failed one are not rebuilt, and no digest is written. |
+| There are no new papers to show | The digest fails and saves nothing, because this normally means the load is broken. |
 
 To see recent failures:
 

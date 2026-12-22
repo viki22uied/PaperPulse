@@ -116,7 +116,7 @@ Put API keys and passwords in environment variables. Do not put them in the conf
 
 ## Scheduling
 
-Run PaperPulse daily with cron. You can also use the included GitHub Action to create a digest every weekday morning. The action saves each digest in the `daily/` folder. See [`.github/workflows/digest.yml`](.github/workflows/digest.yml).
+The included GitHub Action runs the [data pipeline](docs/pipeline.md) every weekday. It saves the best new AI, maths and finance papers in the `daily/` folder. You can also run `paperpulse run` daily with cron for a digest based on your own interests. See [`.github/workflows/digest.yml`](.github/workflows/digest.yml).
 
 ## Built with AI
 

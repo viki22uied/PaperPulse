@@ -20,6 +20,7 @@ The offline core is covered by the test suite. This includes ranking, feedback, 
 - ✅ Postgres warehouse with raw, staging and marts layers (`paperpulse ingest`, `warehouse/`)
 - ✅ Information cards for AI/ML, theory and finance papers (`paperpulse/cards.py`)
 - 🟡 Daily Airflow run (tested locally with sample papers; needs a live arXiv run)
+- 🟡 Daily digest from the pipeline (`paperpulse digest`; needs a live arXiv run)
 - ⏳ Measure card accuracy on real abstracts
 - ⏳ Hosted database and scheduled cloud runs
 
