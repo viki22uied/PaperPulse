@@ -24,3 +24,54 @@ jobs:
         run: pytest -q
       - name: Type check
         run: mypy paperpulse
+
+  pipeline:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paperpulse
+          POSTGRES_PASSWORD: paperpulse
+          POSTGRES_DB: paperpulse
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: paperpulse
+      PGPASSWORD: paperpulse
+      PGDATABASE: paperpulse
+      PAPERPULSE_TEST_DATABASE: paperpulse_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]" "dbt-core>=1.10,<1.11" "dbt-postgres>=1.9,<1.11"
+      - name: Test the loader
+        run: |
+          psql -c "create database paperpulse_test"
+          pytest -q tests/test_cards.py tests/test_warehouse.py
+      - name: Load sample papers, twice to prove re-runs are safe
+        run: |
+          paperpulse ingest --from-file tests/fixtures/arxiv_sample.xml
+          paperpulse ingest --from-file tests/fixtures/arxiv_sample.xml
+      - name: Build and test the tables
+        working-directory: warehouse
+        run: |
+          dbt source freshness
+          dbt build
+      - name: Check the reading list
+        run: test "$(psql -tAc 'select count(*) from marts.reading_list')" = "5"
+
+  airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f airflow/Dockerfile -t paperpulse-airflow .
+      - name: Check the daily DAG loads
+        run: |
+          docker run --rm paperpulse-airflow bash -c \
+            "airflow db migrate > /dev/null 2>&1 && python /opt/airflow/dags/paperpulse_daily.py && airflow dags list-import-errors"
