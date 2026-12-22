@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+**/__pycache__
+**/target
+**/logs
+.mypy_cache
+.pytest_cache
+*.egg-info
+paperpulse.yaml
+.paperpulse_state.json
+.env

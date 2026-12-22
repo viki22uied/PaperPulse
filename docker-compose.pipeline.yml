@@ -1,0 +1,47 @@
+# Local pipeline: Postgres and Airflow. See docs/pipeline.md.
+# Not for the public internet: ports listen on this machine only, and Airflow
+# has no login.
+name: paperpulse-pipeline
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: paperpulse
+      POSTGRES_PASSWORD: ${PGPASSWORD:-paperpulse}
+      POSTGRES_DB: paperpulse
+    ports:
+      - "127.0.0.1:${WAREHOUSE_PORT:-5433}:5432"
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+      - ./airflow/create_airflow_db.sql:/docker-entrypoint-initdb.d/create_airflow_db.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "paperpulse", "-d", "airflow"]
+      interval: 5s
+      retries: 12
+
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: paperpulse
+      PGPASSWORD: ${PGPASSWORD:-paperpulse}
+      PGDATABASE: paperpulse
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://paperpulse:${PGPASSWORD:-paperpulse}@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: >
+      bash -c "airflow db migrate
+      && airflow pools set arxiv 1 'one arXiv request at a time'
+      && exec airflow standalone"
+    restart: unless-stopped
+
+volumes:
+  warehouse-data:
