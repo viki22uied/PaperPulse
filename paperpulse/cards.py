@@ -23,10 +23,15 @@ from .models import Paper
 
 # Bump when extraction rules change. The warehouse keeps cards per version, so
 # old and new rules can be compared on the same papers.
-EXTRACTOR_VERSION = "2"
+EXTRACTOR_VERSION = "3"
 
-# In the patterns below, (?:[^.]|\.(?=\d)) means "stay in this sentence": any
-# character but a full stop, though the dot in a number like 3.5 is fine.
+# One character of the same sentence. A full stop only ends the sentence before
+# a space, and not after a common abbreviation, so "3.5x" and "i.i.d. data" stay
+# whole.
+_IN = (
+    r"(?:[^.]|\.(?!\s|$)|(?<=\bi\.i\.d)\.|(?<=\be\.g)\.|(?<=\bi\.e)\."
+    r"|(?<=\bet al)\.|(?<=\bvs)\.)"
+)
 
 DATASETS = [
     "ImageNet", "CIFAR-10", "CIFAR-100", "MNIST", "COCO", "KITTI", "LAION",
@@ -42,9 +47,9 @@ _DATASETS = {
 
 _CODE = re.compile(
     r"(?:github\.com|gitlab\.com|huggingface\.co)/[\w./-]*\w"
-    r"|\b(?:code|implementation|models?|weights)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:is|are)\s+"
+    rf"|\b(?:code|implementation|models?|weights)\b{_IN}{{0,40}}?\b(?:is|are)\s+"
     r"(?:publicly\s+|freely\s+|openly\s+)?available"
-    r"|\bwe\s+(?:open[- ]source|release)\b(?:[^.]|\.(?=\d)){0,40}?\b(?:code|models?|weights|implementation)\b",
+    rf"|\bwe\s+(?:open[- ]source|release)\b{_IN}{{0,40}}?\b(?:code|models?|weights|implementation)\b",
     re.I,
 )
 _METRIC = (
@@ -55,7 +60,7 @@ _RESULTS = [
     re.compile(rf"\b(?:{_METRIC})\s+(?:score\s+)?(?:of|by|to|=)\s*\d+(?:\.\d+)?\s*%?", re.I),
     re.compile(rf"\d+(?:\.\d+)?\s*%\s+(?:\w+\s+)?(?:{_METRIC})\b", re.I),
     re.compile(
-        r"\b(?:improv|reduc|increas|decreas|outperform|surpass|speed)\w*\b(?:[^.]|\.(?=\d)){0,60}?"
+        rf"\b(?:improv|reduc|increas|decreas|outperform|surpass|speed)\w*\b{_IN}{{0,60}}?"
         r"\bby\s+(?:up\s+to\s+|over\s+)?\d+(?:\.\d+)?\s*(?:%|x|×)",
         re.I,
     ),
@@ -68,14 +73,15 @@ _COMPARISON = re.compile(
 )
 
 _PROVEN = re.compile(
-    r"\bwe\s+(?:also\s+|then\s+|further\s+)?(?:prove|establish|derive|characteri[sz]e)\b(?:[^.]|\.(?=\d)){0,90}"
+    rf"\bwe\s+(?:also\s+|then\s+|further\s+)?(?:prove|establish|derive|characteri[sz]e)\b{_IN}*"
     r"|\btheorem\b",
     re.I,
 )
 _BOUND = re.compile(
     r"\b(?:upper|lower|regret|generali[sz]ation|error|minimax)\s+bounds?\b"
     r"|\b(?:convergence\s+rates?|rate\s+of\s+convergence|sample\s+complexity)\b"
-    r"|(?:\\mathcal\{O\}|\\tilde\{O\}|\bO)\s*\(",
+    r"|(?-i:\\(?:mathcal|widetilde|tilde)\{+(?:\\mathcal\{)?O\}+|\bO)\s*"
+    r"\((?:[^()]|\([^()]*\))*\)",
     re.I,
 )
 _ASSUMPTIONS = re.compile(
@@ -91,10 +97,14 @@ _NUMERICAL = re.compile(
 )
 
 _CLAIM = re.compile(
-    r"\b(?:we|this paper)\s+(?:\w+\s+)?"
-    r"(?:proposes?|introduces?|presents?|shows?|proves?|develops?|demonstrates?|finds?)\b(?:[^.]|\.(?=\d))*",
+    r"\b(?:we|this (?:paper|work|study|article))\s+(?:\w+\s+)?"
+    r"(?:proposes?|introduces?|presents?|shows?|proves?|develops?|demonstrates?|finds?|"
+    r"stud(?:y|ies)|investigates?|establish(?:es)?|derives?|analy[sz]es?|examines?|"
+    rf"characteri[sz]es?|constructs?|describes?|provides?)\b{_IN}*",
     re.I,
 )
+# Where a clause can start or end: a sentence end, or a comma or semicolon.
+_CLAUSE_EDGE = re.compile(r"(?<!i\.i\.d)(?<!e\.g)(?<!i\.e)(?<!et al)(?<!vs)[.?!,;:]\s")
 
 
 @dataclass
@@ -117,19 +127,50 @@ def field_of(paper: Paper) -> str:
     return "ml"
 
 
+def _clip(text: str, limit: int = 300) -> str:
+    """Shorten at a word, and never in the middle of a ``$formula$``."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    text = text[:limit].rsplit(" ", 1)[0]
+    if text.count("$") % 2:
+        text = text[: text.rindex("$")]
+    return text.rstrip(" ,;:(") + "…"
+
+
 def _spans(pattern: re.Pattern[str], text: str) -> list[str]:
     match = pattern.search(text)
-    return [" ".join(match.group(0).split())] if match else []
+    return [_clip(match.group(0))] if match else []
+
+
+def _clauses(patterns: list[re.Pattern[str]], text: str) -> list[str]:
+    """The clause around each pattern's first match, so a result such as
+    "by 11.3%" also says what improved. Each clause is listed once."""
+    found: list[str] = []
+    for pattern in patterns:
+        match = pattern.search(text)
+        if not match:
+            continue
+        # An odd number of dollar signs before a comma means it is in a formula.
+        edges = [e for e in _CLAUSE_EDGE.finditer(text) if text.count("$", 0, e.start()) % 2 == 0]
+        start = max((e.end() for e in edges if e.end() <= match.start()), default=0)
+        end = min((e.start() for e in edges if e.start() >= match.end()), default=len(text))
+        clause = _clip(text[start:end].rstrip(". "))
+        if clause not in found:
+            found.append(clause)
+    return found
 
 
 def _claim(text: str) -> str:
     match = _CLAIM.search(text)
-    return " ".join(match.group(0).split())[:300] if match else ""
+    return _clip(match.group(0)) if match else ""
 
 
 def extract(paper: Paper) -> Card:
     """Build the card that fits this paper's field."""
-    text = f"{paper.title}. {paper.abstract}"
+    abstract = re.sub(r"\\(?:textbf|textit|emph|texttt)\{([^{}]*)\}", r"\1", paper.abstract)
+    abstract = " ".join(abstract.split())
+    text = f"{paper.title}. {abstract}"
     kind = field_of(paper)
 
     if kind == "finance":
@@ -137,7 +178,7 @@ def extract(paper: Paper) -> Card:
         if found is not None:
             return Card(
                 kind="finance",
-                claim=found.claim or _claim(paper.abstract),
+                claim=_claim(abstract) or found.claim,
                 ingredients={
                     "data_source": found.data_sources,
                     "effect_size": found.effects,
@@ -150,23 +191,23 @@ def extract(paper: Paper) -> Card:
     if kind == "theory":
         return Card(
             kind="theory",
-            claim=_claim(paper.abstract),
+            claim=_claim(abstract),
             ingredients={
                 "proven_result": _spans(_PROVEN, text),
-                "bound_or_rate": _spans(_BOUND, text),
-                "assumptions": _spans(_ASSUMPTIONS, text),
-                "numerical_check": _spans(_NUMERICAL, text),
+                "bound_or_rate": _clauses([_BOUND], text),
+                "assumptions": _clauses([_ASSUMPTIONS], text),
+                "numerical_check": _clauses([_NUMERICAL], text),
             },
         )
 
     return Card(
         kind="ml",
-        claim=_claim(paper.abstract),
+        claim=_claim(abstract),
         ingredients={
             # Authors often put the repository link in the arXiv comment field.
             "code": _spans(_CODE, f"{text} {paper.comment}"),
             "dataset": [name for name, rx in _DATASETS.items() if rx.search(text)],
-            "result": [s for rx in _RESULTS for s in _spans(rx, text)],
-            "comparison": _spans(_COMPARISON, text),
+            "result": _clauses(_RESULTS, text),
+            "comparison": _clauses([_COMPARISON], text),
         },
     )

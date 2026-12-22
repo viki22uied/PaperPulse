@@ -70,3 +70,36 @@ def test_a_bare_number_is_not_a_result() -> None:
 def test_a_decimal_point_does_not_end_the_claim() -> None:
     card = _ml("We introduce a retriever that is 3.5x faster than prior work. It is small.")
     assert card.claim == "We introduce a retriever that is 3.5x faster than prior work"
+
+
+def test_abbreviations_do_not_end_the_claim() -> None:
+    card = _ml("We prove optimality under mixture-i.i.d. noise for all graders. More text.")
+    assert card.claim == "We prove optimality under mixture-i.i.d. noise for all graders"
+
+
+def test_a_result_says_what_improved_and_is_listed_once() -> None:
+    card = _ml("In tests, DualSpec improves NDCG@10 by 11.3%, and it is small.")
+    assert card.ingredients["result"] == ["DualSpec improves NDCG@10 by 11.3%"]
+
+
+def test_a_comparison_says_what_was_compared() -> None:
+    card = _ml("We test it. It outperforms BM25 on long queries. It is small.")
+    assert card.ingredients["comparison"] == ["It outperforms BM25 on long queries"]
+
+
+def test_a_rate_keeps_its_whole_formula() -> None:
+    abstract = r"The method has regret $O(\sqrt{T}, \log(d))$ in this setting, which is new."
+    card = cards.extract(Paper(id="1", title="T", abstract=abstract, categories=["math.OC"]))
+    assert card.ingredients["bound_or_rate"] == [
+        r"The method has regret $O(\sqrt{T}, \log(d))$ in this setting"
+    ]
+
+
+def test_long_text_is_cut_at_a_word_and_outside_formulas() -> None:
+    claim = _ml("We show " + "word " * 57 + "$a + b + c + d + e$ and more.").claim
+    assert claim.endswith("word…")
+    assert len(claim) <= 301
+
+
+def test_latex_text_commands_are_removed() -> None:
+    assert _ml(r"We introduce \textbf{fast pruning} here.").claim == "We introduce fast pruning here"
